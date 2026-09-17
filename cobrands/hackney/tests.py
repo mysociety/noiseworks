@@ -274,8 +274,8 @@ def test_staff_destination_email_addresses_for_case(settings):
 
 
 def test_override_email_colours():
-    # The logo is only on the static path when the demo cobrand is installed.
-    with patch("cobrands.demo.cobrand.inline_image_html", return_value=b"logo"):
+    # The logo is only on the static path when the hackney cobrand is installed.
+    with patch("cobrands.hackney.cobrand.inline_image_html", return_value=b"logo"):
         cobrand.override_email_colours()
 
 
