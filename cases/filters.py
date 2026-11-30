@@ -181,15 +181,6 @@ class CaseFilter(django_filters.FilterSet):
         return queryset.filter(ward__in=value)
 
     def search_filter(self, queryset, name, value):
-        # postcode_lookup = cobrand.api.addresses_for_postcode(value)
-        # addresses = postcode_lookup.get("addresses", [])
-        # street_lookup = cobrand.api.addresses_for_string(value)
-        # addresses.extend(street_lookup.get("addresses", []))
-        # addresses = list(map(lambda x: x["value"], addresses))
-        # roads = cobrand.api.matching_roads(value)
-        # URPN cases in any of the addresses found by postcode/street lookup above
-        # uprn_search = Q(uprn__in=addresses)
-
         # If the search term is a phone number, canonicalise it for search
         phone_parsed = to_python(value)
         if phone_parsed and phone_parsed.is_valid():
