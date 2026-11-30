@@ -65,7 +65,7 @@ class CaseSettingsSingleton(AbstractModel):
         return cls.objects.all()[0]
 
 
-class CaseManager(models.Manager):
+class CaseQuerySet(models.QuerySet):
     def unmerged(self):
         q = Q(merged_into__isnull=True)
         qs = self.filter(q).select_related("assigned")
@@ -76,6 +76,30 @@ class CaseManager(models.Manager):
             reoccurrences=Count("complaints") - 1
         )
 
+    def annotate_total_complaints(self):
+        return self.annotate(total_complaints=Count("complaints"))
+
+    @staticmethod
+    def _closed_or_merged_into_closed_q():
+        sql = """
+            WITH RECURSIVE merged_into_closed AS (
+                SELECT c.id FROM cases_case c
+                WHERE c.closed
+                UNION
+                SELECT c.id FROM cases_case c
+                JOIN merged_into_closed m ON c.merged_into_id = m.id
+            )
+            SELECT id FROM merged_into_closed"""
+        return Q(id__in=RawSQL(sql, []))
+
+    def closed_or_merged_into_closed(self):
+        return self.filter(self._closed_or_merged_into_closed_q())
+
+    def exclude_closed_or_merged_into_closed(self):
+        return self.exclude(self._closed_or_merged_into_closed_q())
+
+
+class CaseManager(models.Manager):
     def prefetch_timeline_part(self, merge_map, qs, id_field):
         by_case = {}
         for obj in qs:
@@ -242,9 +266,6 @@ class CaseManager(models.Manager):
             )
         return merge_map
 
-    def annotate_total_complaints(self, qs):
-        return qs.annotate(total_complaints=Count("complaints"))
-
     def open_last_modified_including_mergees_before(self, cutoff):
         """Work out the latest modified of a case along with all the cases
         merged into it."""
@@ -279,25 +300,6 @@ class CaseManager(models.Manager):
             params=[cutoff],
         )
         return query
-
-    @staticmethod
-    def _closed_or_merged_into_closed_q():
-        sql = """
-            WITH RECURSIVE merged_into_closed AS (
-                SELECT c.id FROM cases_case c
-                WHERE c.closed
-                UNION
-                SELECT c.id FROM cases_case c
-                JOIN merged_into_closed m ON c.merged_into_id = m.id
-            )
-            SELECT id FROM merged_into_closed"""
-        return Q(id__in=RawSQL(sql, []))
-
-    def closed_or_merged_into_closed(self, qs):
-        return qs.filter(self._closed_or_merged_into_closed_q())
-
-    def exclude_closed_or_merged_into_closed(self, qs):
-        return qs.exclude(self._closed_or_merged_into_closed_q())
 
 
 class Case(AbstractModel):
@@ -384,7 +386,7 @@ class Case(AbstractModel):
     history = HistoricalRecords(
         excluded_fields=["modified", "modified_by", "last_update_type"]
     )
-    objects = CaseManager()
+    objects = CaseManager.from_queryset(CaseQuerySet)()
 
     class Meta:
         ordering = ("-modified", "-id")

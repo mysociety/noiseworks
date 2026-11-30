@@ -135,15 +135,15 @@ class CaseFilter(django_filters.FilterSet):
 
     def closed_filter(self, queryset, name, value):
         if value == "none":
-            return Case.objects.exclude_closed_or_merged_into_closed(queryset)
+            return queryset.exclude_closed_or_merged_into_closed()
         elif value == "include":
             return queryset
         elif value == "only":
-            return Case.objects.closed_or_merged_into_closed(queryset)
+            return queryset.closed_or_merged_into_closed()
         return queryset  # pragma: no cover - should not be reachable.
 
     def complaints_filter(self, queryset, name, value):
-        qs = Case.objects.annotate_total_complaints(queryset)
+        qs = queryset.annotate_total_complaints()
         if value == "highest":
             return qs.order_by("-total_complaints")
         elif value == "lowest":
