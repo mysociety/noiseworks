@@ -317,3 +317,108 @@ def test_complaints_filter(admin_client, case_1, case_2):
     response = admin_client.get("/cases?complaints=lowest")
     assert response.status_code == HTTPStatus.OK
     _check_display_order(response, [case_2, case_1])
+
+
+@pytest.fixture
+def search_cases(db, action_types):
+    """One case per searchable location, each containing a unique term, plus a
+    busy case with many related rows to check results aren't duplicated."""
+    complainant = User.objects.create(
+        username="c",
+        first_name="Ada",
+        last_name="Complainer",
+        address="1 Quietly Road",
+        email="ada@example.org",
+        phone="+447900111222",
+    )
+    perpetrator = User.objects.create(
+        username="p",
+        first_name="Bob",
+        last_name="Loudmouth",
+        address="2 Racket Lane",
+        email="bob@example.net",
+        phone="+447900333444",
+    )
+    cases = {}
+
+    cases["complainant"] = Case.objects.create(kind="diy")
+    Complaint.objects.create(
+        case=cases["complainant"], complainant=complainant, happening_now=True
+    )
+
+    cases["perpetrator"] = Case.objects.create(kind="diy")
+    cases["perpetrator"].perpetrators.add(perpetrator)
+
+    cases["action"] = Case.objects.create(kind="diy")
+    Action.objects.create(
+        case=cases["action"], type=action_types[0], notes="heard thumping bass"
+    )
+
+    cases["complaint"] = Case.objects.create(kind="diy")
+    Complaint.objects.create(
+        case=cases["complaint"],
+        happening_now=True,
+        rooms="conservatory",
+        description="constant drilling",
+        effect="cannot sleep",
+    )
+
+    cases["case"] = Case.objects.create(
+        kind="other", kind_other="bagpipes", location_cache="Echo Street", uprn="98765"
+    )
+
+    busy = Case.objects.create(kind="diy", location_cache="Busy Place")
+    for _ in range(3):
+        Complaint.objects.create(case=busy, complainant=complainant, happening_now=True)
+    busy.perpetrators.add(perpetrator, complainant)
+    for _ in range(4):
+        Action.objects.create(case=busy, type=action_types[0], notes="Busy note")
+    cases["busy"] = busy
+
+    return cases
+
+
+def _search(value):
+    from ..filters import CaseFilter
+
+    # search_filter doesn't use the filterset instance, hence 'None' is ok for self.
+    qs = CaseFilter.search_filter(None, Case.objects.all(), "search", value)
+    return list(qs.values_list("id", flat=True))
+
+
+@pytest.mark.parametrize(
+    "term,expected",
+    [
+        ("ada", ["complainant", "busy"]),
+        ("complainer", ["complainant", "busy"]),
+        ("quietly", ["complainant", "busy"]),
+        ("example.org", ["complainant", "busy"]),
+        ("07900111222", ["complainant", "busy"]),
+        ("Ada Complainer", ["complainant", "busy"]),
+        ("bob", ["perpetrator", "busy"]),
+        ("loudmouth", ["perpetrator", "busy"]),
+        ("racket", ["perpetrator", "busy"]),
+        ("example.net", ["perpetrator", "busy"]),
+        ("07900333444", ["perpetrator", "busy"]),
+        ("Bob Loudmouth", ["perpetrator", "busy"]),
+        ("Ada Loudmouth", []),
+        ("thumping", ["action"]),
+        ("conservatory", ["complaint"]),
+        ("drilling", ["complaint"]),
+        ("cannot sleep", ["complaint"]),
+        ("bagpipes", ["case"]),
+        ("echo street", ["case"]),
+        ("98765", ["case"]),
+        ("busy", ["busy"]),
+        ("nothing matches this", []),
+    ],
+)
+def test_search_locations(search_cases, term, expected):
+    ids = _search(term)
+    assert len(ids) == len(set(ids)), "no duplicate cases returned"
+    assert sorted(ids) == sorted(search_cases[name].id for name in expected)
+
+
+def test_search_by_id(search_cases):
+    case = search_cases["action"]
+    assert _search(str(case.id)) == [case.id]

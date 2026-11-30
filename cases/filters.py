@@ -10,7 +10,7 @@ from accounts.models import User
 from cobrands.registry import get_cobrand
 
 from .forms import FilterForm
-from .models import Case
+from .models import Action, Case, Complaint
 from .widgets import SearchWidget
 
 
@@ -181,8 +181,6 @@ class CaseFilter(django_filters.FilterSet):
         return queryset.filter(ward__in=value)
 
     def search_filter(self, queryset, name, value):
-        queries = Q()
-
         # postcode_lookup = cobrand.api.addresses_for_postcode(value)
         # addresses = postcode_lookup.get("addresses", [])
         # street_lookup = cobrand.api.addresses_for_string(value)
@@ -197,51 +195,56 @@ class CaseFilter(django_filters.FilterSet):
         if phone_parsed and phone_parsed.is_valid():
             value = str(phone_parsed)
 
-        # Complainants with matching name/address/contact details
-        queries |= (
-            Q(complaints__complainant__first_name__icontains=value)
-            | Q(complaints__complainant__last_name__icontains=value)
-            | Q(complaints__complainant__address__icontains=value)
-            | Q(complaints__complainant__email__icontains=value)
-            | Q(complaints__complainant__phone__icontains=value)
-        )
+        # Each related table is searched in its own query and the case IDs
+        # from these are taken unioned into a single set which we then query
+        # cases against, alongside other case-level fields.
+        # Including all the relations in one filter call would make Django
+        # LEFT JOIN them all at once, giving a row for every complaint x
+        # perpetrator x action combo...
 
-        # Perpetrators with matching name/address/contact details
-        queries |= (
-            Q(perpetrators__first_name__icontains=value)
-            | Q(perpetrators__last_name__icontains=value)
-            | Q(perpetrators__address__icontains=value)
-            | Q(perpetrators__email__icontains=value)
-            | Q(perpetrators__phone__icontains=value)
+        # People with matching name/address/contact details
+        people = (
+            Q(first_name__icontains=value)
+            | Q(last_name__icontains=value)
+            | Q(address__icontains=value)
+            | Q(email__icontains=value)
+            | Q(phone__icontains=value)
         )
-
         if " " in value:
             first, last = value.split(maxsplit=1)
-            queries |= (
-                Q(complaints__complainant__first_name__icontains=first)
-                & Q(complaints__complainant__last_name__icontains=last)
-            ) | (
-                Q(perpetrators__first_name__icontains=first)
-                & Q(perpetrators__last_name__icontains=last)
-            )
+            people |= Q(first_name__icontains=first) & Q(last_name__icontains=last)
+        matching_people = User.objects.filter(people).values("id")
+
+        # Complaints with a matching complainant or matching descriptions/details
+        complaint_case_ids = Complaint.objects.filter(
+            Q(complainant__in=matching_people)
+            | Q(rooms__icontains=value)
+            | Q(description__icontains=value)
+            | Q(effect__icontains=value)
+        ).values("case_id")
+
+        # Cases with a matching perpetrator
+        perpetrator_case_ids = Case.perpetrators.through.objects.filter(
+            user__in=matching_people
+        ).values("case_id")
 
         # Actions with matching notes
-        queries |= Q(actions__notes__icontains=value)
+        action_case_ids = Action.objects.filter(notes__icontains=value).values(
+            "case_id"
+        )
+
+        related_case_ids = complaint_case_ids.union(
+            perpetrator_case_ids, action_case_ids
+        )
 
         # Cases with matching UPRN, location or other kind, or ID
-        queries |= (
-            Q(location_cache__icontains=value)
+        queries = (
+            Q(pk__in=related_case_ids)
+            | Q(location_cache__icontains=value)
             | Q(uprn=value)
             | Q(kind_other__icontains=value)
         )
         if re.match("[0-9]+$", value):
             queries |= Q(pk=value)
 
-        # Complaints with matching descriptions/details
-        queries |= (
-            Q(complaints__rooms__icontains=value)
-            | Q(complaints__description__icontains=value)
-            | Q(complaints__effect__icontains=value)
-        )
-
-        return queryset.filter(queries).distinct()
+        return queryset.filter(queries)
