@@ -5,7 +5,7 @@ import requests
 from django.conf import settings
 from django.contrib.gis.db import models
 from django.contrib.gis.geos import Point
-from django.db.models import Count, Q
+from django.db.models import BooleanField, Count, F, Func, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property, classproperty
@@ -64,7 +64,32 @@ class CaseSettingsSingleton(AbstractModel):
         return cls.objects.all()[0]
 
 
-class CaseManager(models.Manager):
+class ClosedOrMergedIntoClosed(Func):
+    """(NOT) EXISTS check for a case being closed, or merged (transitively)
+    into a closed case. Use via filter()."""
+
+    output_field = BooleanField()
+    # Need to push the WITH inside a subquery; postgres won't turn
+    # an EXISTS/NOT EXISTS into join if there's a WITH inside the
+    # top level subquery.
+    template = """%(operation)s (
+        SELECT 1 FROM (
+            WITH RECURSIVE merged_into_closed AS (
+                SELECT c.id FROM cases_case c WHERE c.closed
+                UNION
+                SELECT c.id FROM cases_case c
+                JOIN merged_into_closed m ON c.merged_into_id = m.id
+            )
+            SELECT id FROM merged_into_closed
+        ) cte
+        WHERE cte.id = %(expressions)s
+    )"""
+
+    def __init__(self, include=True):
+        super().__init__(F("id"), operation="EXISTS" if include else "NOT EXISTS")
+
+
+class CaseQuerySet(models.QuerySet):
     def unmerged(self):
         q = Q(merged_into__isnull=True)
         qs = self.filter(q).select_related("assigned")
@@ -75,6 +100,17 @@ class CaseManager(models.Manager):
             reoccurrences=Count("complaints") - 1
         )
 
+    def annotate_total_complaints(self):
+        return self.annotate(total_complaints=Count("complaints"))
+
+    def closed_or_merged_into_closed(self):
+        return self.filter(ClosedOrMergedIntoClosed(include=True))
+
+    def exclude_closed_or_merged_into_closed(self):
+        return self.filter(ClosedOrMergedIntoClosed(include=False))
+
+
+class CaseManager(models.Manager):
     def prefetch_timeline_part(self, merge_map, qs, id_field):
         by_case = {}
         for obj in qs:
@@ -241,9 +277,6 @@ class CaseManager(models.Manager):
             )
         return merge_map
 
-    def annotate_total_complaints(self, qs):
-        return qs.annotate(total_complaints=Count("complaints"))
-
     def open_last_modified_including_mergees_before(self, cutoff):
         """Work out the latest modified of a case along with all the cases
         merged into it."""
@@ -364,7 +397,7 @@ class Case(AbstractModel):
     history = HistoricalRecords(
         excluded_fields=["modified", "modified_by", "last_update_type"]
     )
-    objects = CaseManager()
+    objects = CaseManager.from_queryset(CaseQuerySet)()
 
     class Meta:
         ordering = ("-modified", "-id")
