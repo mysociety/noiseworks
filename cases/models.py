@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.gis.db import models
 from django.contrib.gis.geos import Point
 from django.db.models import Count, Q
+from django.db.models.expressions import RawSQL
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property, classproperty
@@ -278,6 +279,25 @@ class CaseManager(models.Manager):
             params=[cutoff],
         )
         return query
+
+    @staticmethod
+    def _closed_or_merged_into_closed_q():
+        sql = """
+            WITH RECURSIVE merged_into_closed AS (
+                SELECT c.id FROM cases_case c
+                WHERE c.closed
+                UNION
+                SELECT c.id FROM cases_case c
+                JOIN merged_into_closed m ON c.merged_into_id = m.id
+            )
+            SELECT id FROM merged_into_closed"""
+        return Q(id__in=RawSQL(sql, []))
+
+    def closed_or_merged_into_closed(self, qs):
+        return qs.filter(self._closed_or_merged_into_closed_q())
+
+    def exclude_closed_or_merged_into_closed(self, qs):
+        return qs.exclude(self._closed_or_merged_into_closed_q())
 
 
 class Case(AbstractModel):
