@@ -17,7 +17,7 @@ Authlib = "^1.6.9"
 requests = "^2.32.5"
 django-sesame = "^3.2.3"
 django-phonenumber-field = {extras = ["phonenumberslite"], version = "^8.3.0"}
-notifications-python-client = "^6.4.1"
+notifications-python-client = "^13.0.0"
 django-formtools = "^2.5.1"
 requests-cache = "<0.8"
 django-simple-history = "^3.10.1"

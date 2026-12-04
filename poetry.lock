@@ -1334,13 +1334,13 @@ files = [
 
 [[package]]
 name = "notifications-python-client"
-version = "6.4.1"
+version = "13.0.0"
 description = "Python API client for GOV.UK Notify."
 optional = false
-python-versions = ">=3.6"
+python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "notifications_python_client-6.4.1-py2.py3-none-any.whl", hash = "sha256:10b51f47aaebce7eaf0838f06def8660859ce8321bd0b180934e26895dae08df"},
+    {file = "notifications_python_client-13.0.0-py3-none-any.whl", hash = "sha256:8754baab8f0372a528978fcadffd17345979a3879fc6883eb11cbebd72e8e8ae"},
 ]
 
 [package.dependencies]
@@ -2157,4 +2157,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "76a5b91a1e715e5b65fab1b901b82c75518f044387c16fe4cf088f50e699f0b2"
+content-hash = "d5b704efce5beac951fab7a89d84d4b4b3482c36813229aa4096c26a0c68dd33"
