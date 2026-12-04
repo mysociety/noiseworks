@@ -618,20 +618,19 @@ toml = ["tomli ; python_full_version <= \"3.11.0a6\""]
 
 [[package]]
 name = "crispy-forms-gds"
-version = "0.3.2"
+version = "2.0.1"
 description = "Django application to add 'django-crispy-forms' layout objects for the GOV.UK Design System."
 optional = false
-python-versions = ">=3.8"
+python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "crispy-forms-gds-0.3.2.tar.gz", hash = "sha256:2e356ae557f6aa8ff33771fe67b2bc37f37530a59c737211bd9c83c7c210df6f"},
-    {file = "crispy_forms_gds-0.3.2-py2.py3-none-any.whl", hash = "sha256:faf722d55911709ff415e71787e8b068293ea0fc0b6f7c94c246fb5adf2bacaf"},
-    {file = "crispy_forms_gds-0.3.2-py3-none-any.whl", hash = "sha256:7a5d9fdf570064a7b9531ee76aca2a526090d4af06214eb965afddffc9a3e9b8"},
+    {file = "crispy_forms_gds-2.0.1-py3-none-any.whl", hash = "sha256:485158d5cb4a3a04553d50532b6ba3db0e3dd809d3bda46b30f43b8f9274119f"},
+    {file = "crispy_forms_gds-2.0.1.tar.gz", hash = "sha256:703a91474206684f286c27351bd504f22605b346ce4e5e54af33873f27ca316d"},
 ]
 
 [package.dependencies]
-Django = ">=3.2"
-django-crispy-forms = ">=1.9"
+django = ">=5.0"
+django-crispy-forms = ">=2.0,<2.4"
 
 [[package]]
 name = "cryptography"
@@ -782,18 +781,18 @@ rjsmin = ">=1.2.4"
 
 [[package]]
 name = "django-crispy-forms"
-version = "2.7"
+version = "2.3"
 description = "Best way to have Django DRY forms"
 optional = false
-python-versions = ">=3.10"
+python-versions = ">=3.8"
 groups = ["main"]
 files = [
-    {file = "django_crispy_forms-2.7-py3-none-any.whl", hash = "sha256:42a7ecb05ac3fd050d006dfe7aeceb7f318c30e5b5124ff619e2be252f36f096"},
-    {file = "django_crispy_forms-2.7.tar.gz", hash = "sha256:4c59bed60417375cba26cebb2c67ab350b655934670270b1c89dbcd7e60f1b4c"},
+    {file = "django_crispy_forms-2.3-py3-none-any.whl", hash = "sha256:efc4c31e5202bbec6af70d383a35e12fc80ea769d464fb0e7fe21768bb138a20"},
+    {file = "django_crispy_forms-2.3.tar.gz", hash = "sha256:2db17ae08527201be1273f0df789e5f92819e23dd28fec69cffba7f3762e1a38"},
 ]
 
 [package.dependencies]
-django = ">=5.2"
+django = ">=4.2"
 
 [[package]]
 name = "django-debug-toolbar"
@@ -2158,4 +2157,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "c52e2cd554a6da5e481b33786427057643ddf46c0d27108b25b1405cc9db3eeb"
+content-hash = "76a5b91a1e715e5b65fab1b901b82c75518f044387c16fe4cf088f50e699f0b2"
