@@ -7,7 +7,7 @@ license = "AGPL"
 
 [tool.poetry.dependencies]
 python = "^3.11"
-Django = "^4.2.30"
+Django = "^5.2.20"
 django-environ = "^0.12.1"
 psycopg2 = "^2.9.11"
 django-libsass = "^0.9"
