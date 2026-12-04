@@ -9,7 +9,7 @@ license = "AGPL"
 python = "^3.11"
 Django = "^5.2.20"
 django-environ = "^0.14.0"
-psycopg2 = "^2.9.11"
+psycopg = {extras = ["c"], version = "^3.3.9"}
 django-libsass = "^0.9"
 crispy-forms-gds = "^2.0.1"
 django-filter = "^26.2"
