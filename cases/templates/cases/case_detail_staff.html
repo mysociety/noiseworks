@@ -139,16 +139,16 @@
 </dl>
 
 <div class="nw-button-bar">
-{% if not case.merged_into %}
     <a href="{% url "case-log-action" case.id %}" class="nw-button">Log an action</a>
     <a href="{% url "case-log-visit" case.id %}" class="nw-button">Log a visit</a>
+{% if not case.merged_into %}
     <a href="{% url "complaint-add" case.id %}" class="nw-button nw-button--secondary">Report a reoccurrence</a>
   {% if not duplicate and perms.cases.merge %}
     <a href="{% url "case-merge" case.id %}" class="nw-button nw-button--secondary">Merge into another case</a>
   {% endif %}
 {% elif perms.cases.merge %}
     <form action={% url "case-unmerge" case.id %} method="post">{% csrf_token %}
-      <button type="submit" class="nw-button" style="margin-top:0">Unmerge this case</button>
+      <button type="submit" class="nw-button nw-button--secondary" style="margin-top:0">Unmerge this case</button>
     </form>
 {% endif %}
 </div>
@@ -310,13 +310,11 @@ var nw = nw || {};
 
 <ol class="lbh-timeline">
 <!-- lbh-timeline__event- -action-needed (grey box) -major (black filled) -minor (small filled) -gap-below (dotted line) -->
-  {% if not case.merged_into %}
     <li class="lbh-timeline__event lbh-timeline__event--minor">
         <p class="lbh-body-m">Now</p>
         <a href="{% url "case-log-action" case.id %}" class="govuk-button lbh-button">Log an action</a>
         <a href="{% url "case-log-visit" case.id %}" class="nw-button">Log a visit</a>
     </li>
-  {% endif %}
 {% for entry in timeline %}
 <li class="lbh-timeline__event">
   {% if entry.complaint %}
